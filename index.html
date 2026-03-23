@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>CineSync — Watch Together</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<link rel="stylesheet" href="css/style.css"/>
+</head>
+<body>
+
+<!-- ════ LANDING ════ -->
+<div id="landing" class="screen active">
+  <div class="l-bg"></div>
+  <div class="l-grid"></div>
+  <div class="l-content">
+    <div class="logo"><span class="logo-c">CINE</span><span class="logo-s">SYNC</span></div>
+    <div class="logo-sub">Screen Share · Watch Together · Live Chat</div>
+    <div class="badge-row">
+      <div class="badge"><div class="badge-dot" style="background:#3ddc84"></div>Screen Share</div>
+      <div class="badge"><div class="badge-dot" style="background:#e8c84a"></div>Tab Share + Audio</div>
+      <div class="badge"><div class="badge-dot" style="background:#5c6ef8"></div>P2P via PeerJS</div>
+      <div class="badge"><div class="badge-dot" style="background:#ff5f40"></div>Live Chat</div>
+    </div>
+    <div class="form-card">
+      <input class="inp" id="uname" placeholder="Your display name..." maxlength="20"/>
+      <div class="row">
+        <input class="inp" id="rname" placeholder="Room name..." maxlength="24"/>
+        <button class="btn btn-primary" onclick="App.createRoom()">Create Room</button>
+      </div>
+      <div class="divider">or join with a code</div>
+      <div class="row">
+        <input class="inp" id="jcode" placeholder="Enter room code..." maxlength="32"/>
+        <button class="btn btn-secondary" onclick="App.joinRoom()">Join</button>
+      </div>
+      <div id="landing-err" class="landing-err"></div>
+      <div id="landing-status" class="landing-status"></div>
+    </div>
+  </div>
+</div>
+
+<!-- ════ APP ════ -->
+<div id="app" class="screen">
+
+  <!-- NAV -->
+  <nav class="nav">
+    <div class="nav-logo">CINE<span>SYNC</span></div>
+    <div class="room-chip" onclick="UI.openInvite()">
+      Room: <strong id="room-display">—</strong>
+      <span class="chip-copy">🔗</span>
+    </div>
+    <div class="spacer"></div>
+    <div class="av-stack" id="av-stack"></div>
+    <button class="nav-btn" onclick="UI.openInvite()">+ Invite</button>
+    <button class="nav-btn" onclick="App.leaveRoom()">Leave</button>
+  </nav>
+
+  <!-- BODY -->
+  <div class="app-body">
+
+    <!-- STAGE -->
+    <div class="stage">
+      <div class="video-grid layout-1" id="video-grid">
+        <!-- tiles injected by JS -->
+      </div>
+
+      <!-- CONTROL BAR -->
+      <div class="ctrl-bar">
+        <div class="ctrl-bar-left">
+          <span class="time-lbl" id="time-label">00:00:00</span>
+          <span class="peer-count" id="peer-count">👤 1</span>
+        </div>
+        <div class="ctrl-bar-center">
+          <button class="c-btn active" id="mic-btn"  onclick="Media.toggleMic()"         title="Mute/Unmute">🎙️</button>
+          <button class="c-btn active" id="cam-btn"  onclick="Media.toggleCam()"         title="Camera on/off">📷</button>
+          <button class="c-btn large"  id="share-btn" onclick="Media.toggleScreenShare()" title="Share screen/tab">🖥️</button>
+          <button class="c-btn large danger" onclick="App.leaveRoom()"                   title="Leave room">📵</button>
+        </div>
+        <div class="ctrl-bar-right">
+          <button class="c-btn" id="rec-btn" onclick="Media.toggleRecord()" title="Record session" style="font-size:13px">⏺</button>
+          <button class="c-btn" onclick="UI.openInvite()" title="Invite" style="font-size:14px">🔗</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- SIDEBAR -->
+    <div class="sidebar">
+      <div class="sidebar-tabs">
+        <div class="tab active" id="tab-chat"   onclick="UI.switchTab('chat')">Chat</div>
+        <div class="tab"       id="tab-people"  onclick="UI.switchTab('people')">People</div>
+      </div>
+
+      <!-- CHAT -->
+      <div id="panel-chat" class="panel">
+        <div class="chat-msgs" id="chat-msgs">
+          <div class="sys-msg">Connecting to CineSync network...</div>
+        </div>
+        <div class="chat-foot">
+          <div class="react-bar">
+            <button class="r-btn" onclick="Chat.sendReact('😂')">😂</button>
+            <button class="r-btn" onclick="Chat.sendReact('🔥')">🔥</button>
+            <button class="r-btn" onclick="Chat.sendReact('😮')">😮</button>
+            <button class="r-btn" onclick="Chat.sendReact('❤️')">❤️</button>
+            <button class="r-btn" onclick="Chat.sendReact('👏')">👏</button>
+          </div>
+          <div class="chat-row">
+            <input class="chat-inp" id="chat-inp" placeholder="Say something..."
+                   onkeydown="if(event.key==='Enter')Chat.sendMsg()"/>
+            <button class="send-btn" onclick="Chat.sendMsg()">&#10148;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- PEOPLE -->
+      <div id="panel-people" class="panel" style="display:none">
+        <div class="participants" id="participants-list"></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- INVITE MODAL -->
+<div class="overlay" id="invite-overlay" onclick="if(event.target===this)UI.closeInvite()">
+  <div class="modal">
+    <div class="modal-title">Invite Friends</div>
+    <div class="modal-sub">Share your Room Code — works across any device, anywhere!</div>
+    <div class="hint-box">
+      🌐 Powered by PeerJS — real P2P connection, no server needed
+    </div>
+    <div class="code-display" id="invite-code-display">—</div>
+    <div class="link-box">
+      <div class="link-txt" id="invite-link-txt">—</div>
+      <button class="copy-btn" onclick="UI.copyLink()">Copy Link</button>
+    </div>
+    <button class="modal-close" onclick="UI.closeInvite()">Close</button>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<!-- PeerJS CDN -->
+<script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
+<!-- App scripts -->
+<script src="js/config.js"></script>
+<script src="js/peer.js"></script>
+<script src="js/media.js"></script>
+<script src="js/chat.js"></script>
+<script src="js/ui.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>
